@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Clock, Zap, MoreHorizontal } from "lucide-react";
-import { Agent } from "@/lib/vahnova-data";
+import type { Agent } from "@/types/vahnova";
 import { StatusBadge } from "./StatusBadge";
 
 export function AgentCard({ agent, index = 0 }: { agent: Agent; index?: number }) {

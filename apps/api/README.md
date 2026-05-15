@@ -26,6 +26,7 @@ Update `.env`:
 ```env
 OPENAI_API_KEY=your_key_here
 DATABASE_URL=postgresql://postgres:password@localhost/vahnova
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080,http://127.0.0.1:8080
 ```
 
 ## Run

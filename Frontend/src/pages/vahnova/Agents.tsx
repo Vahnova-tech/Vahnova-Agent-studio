@@ -5,11 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AgentCard } from "@/components/vahnova/AgentCard";
-import { agents } from "@/lib/vahnova-data";
+import { useAgents } from "@/store/agents";
 import type { LayoutContext } from "@/components/vahnova/AppLayout";
 
 export default function Agents() {
   const ctx = useOutletContext<LayoutContext>();
+  const { agents } = useAgents();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<string>("all");
 
@@ -60,7 +61,14 @@ export default function Agents() {
 
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/60 p-12 text-center">
-          <p className="text-sm text-muted-foreground">No agents match your filters.</p>
+          <p className="text-sm text-muted-foreground">
+            {agents.length === 0 ? "No agents yet. Create your first AI workflow from the prompt modal." : "No agents match your filters."}
+          </p>
+          {agents.length === 0 && (
+            <Button onClick={ctx?.openCreate} className="mt-4 gradient-violet text-white border-0 btn-glow gap-2">
+              <Plus className="h-4 w-4" /> Create Agent
+            </Button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">

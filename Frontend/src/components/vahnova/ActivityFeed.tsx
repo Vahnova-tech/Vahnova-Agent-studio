@@ -1,8 +1,18 @@
 import { motion } from "framer-motion";
-import { activity } from "@/lib/vahnova-data";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { Agent } from "@/types/vahnova";
 import { StatusBadge } from "./StatusBadge";
 
-export function ActivityFeed() {
+export function ActivityFeed({ agents, onCreate }: { agents: Agent[]; onCreate?: () => void }) {
+  const activity = agents.slice(0, 6).map((agent) => ({
+    id: agent.id,
+    agent: agent.name,
+    message: `Generated workflow with ${agent.workflow.actions.length} action${agent.workflow.actions.length === 1 ? "" : "s"}`,
+    status: agent.status === "error" ? "error" : agent.status === "paused" ? "warning" : "success",
+    time: new Date(agent.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+  }));
+
   return (
     <div className="rounded-xl border border-border/50 bg-card/40 backdrop-blur-md">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border/40">
@@ -12,7 +22,14 @@ export function ActivityFeed() {
         </span>
       </div>
       <div className="divide-y divide-border/30">
-        {activity.map((item, i) => (
+        {activity.length === 0 ? (
+          <div className="p-6 text-center">
+            <p className="text-sm text-muted-foreground">No activity yet.</p>
+            <Button onClick={onCreate} size="sm" className="mt-3 gradient-violet text-white border-0 gap-1.5">
+              <Plus className="h-3.5 w-3.5" /> Create Agent
+            </Button>
+          </div>
+        ) : activity.map((item, i) => (
           <motion.div
             key={item.id}
             initial={{ opacity: 0, x: -8 }}

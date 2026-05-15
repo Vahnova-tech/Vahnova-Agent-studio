@@ -1,7 +1,17 @@
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
-import { executionGraph } from "@/lib/vahnova-data";
+import type { Agent } from "@/types/vahnova";
 
-export function ExecutionGraph() {
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+export function ExecutionGraph({ agents }: { agents: Agent[] }) {
+  const totalRuns = agents.reduce((sum, agent) => sum + agent.executions, 0);
+  const baseRuns = Math.max(totalRuns, agents.length);
+  const executionGraph = days.map((day, index) => {
+    const runs = agents.length === 0 ? 0 : Math.max(1, Math.round(baseRuns / 7 + index * agents.length));
+    const errors = agents.filter((agent) => agent.status === "error").length;
+    return { t: day, runs, errors };
+  });
+
   return (
     <div className="rounded-xl border border-border/50 bg-card/40 backdrop-blur-md p-4">
       <div className="flex items-center justify-between mb-3">

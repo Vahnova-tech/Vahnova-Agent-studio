@@ -1,11 +1,21 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
-import { logs } from "@/lib/vahnova-data";
+import { useAgents } from "@/store/agents";
 import { StatusBadge } from "@/components/vahnova/StatusBadge";
 
 export default function Logs() {
   const [expanded, setExpanded] = useState<string | null>(null);
+  const { agents } = useAgents();
+  const logs = agents.map((agent) => ({
+    id: `${agent.id}-workflow`,
+    agent: agent.name,
+    status: agent.status === "error" ? "failed" : agent.status === "active" ? "running" : "success",
+    startedAt: new Date(agent.createdAt).toLocaleString(),
+    duration: agent.executions ? "1.0s" : "pending",
+    trigger: agent.workflow.trigger || "Manual",
+    detail: agent.workflow.steps.map((step, index) => `Step ${index + 1}: ${step.title} · ${step.detail}`).join("\n"),
+  }));
 
   return (
     <div className="space-y-6">
@@ -24,7 +34,11 @@ export default function Logs() {
           <div></div>
         </div>
         <div className="divide-y divide-border/30">
-          {logs.map((log) => {
+          {logs.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+              No execution logs yet. Create and run an agent to populate this view.
+            </div>
+          ) : logs.map((log) => {
             const isOpen = expanded === log.id;
             return (
               <div key={log.id}>

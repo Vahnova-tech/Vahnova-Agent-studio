@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Play, Pause, Trash2, Calendar, Zap, Bell, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/vahnova/StatusBadge";
-import { agents, logs as allLogs } from "@/lib/vahnova-data";
+import { agentsStore, useAgents } from "@/store/agents";
 import { toast } from "sonner";
 
 const stepIcons = { trigger: Calendar, action: Zap, notify: Bell };
@@ -11,6 +11,7 @@ const stepIcons = { trigger: Calendar, action: Zap, notify: Bell };
 export default function AgentDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { agents } = useAgents();
   const agent = agents.find((a) => a.id === id);
 
   if (!agent) {
@@ -22,14 +23,15 @@ export default function AgentDetails() {
     );
   }
 
-  const workflow = [
-    { kind: "trigger" as const, title: "Schedule trigger", detail: agent.schedule },
-    { kind: "action" as const, title: "Fetch context", detail: "Pull whale wallet activity from Injective indexer" },
-    { kind: "action" as const, title: "AI summarization", detail: "GPT-4o-mini extracts notable transfers > $250k" },
-    { kind: "notify" as const, title: "Notify", detail: "Post digest to Slack #whale-alerts" },
-  ];
-
-  const recentLogs = allLogs.slice(0, 5);
+  const workflow = agent.workflow.steps;
+  const recentLogs = agent.executions
+    ? Array.from({ length: Math.min(agent.executions, 5) }).map((_, index) => ({
+        id: `${agent.id}-run-${index + 1}`,
+        status: "succeeded" as const,
+        startedAt: agent.lastRun,
+        duration: `${(0.8 + index * 0.2).toFixed(1)}s`,
+      }))
+    : [];
 
   return (
     <div className="space-y-6">
@@ -54,13 +56,38 @@ export default function AgentDetails() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={() => toast.success("Agent triggered", { description: "Run started." })} className="gradient-violet text-white border-0 btn-glow gap-1.5">
+          <Button
+            onClick={() => {
+              agentsStore.updateAgent(agent.id, {
+                status: "active",
+                executions: agent.executions + 1,
+                lastRun: "Just now",
+              });
+              toast.success("Agent triggered", { description: "Run started." });
+            }}
+            className="gradient-violet text-white border-0 btn-glow gap-1.5"
+          >
             <Play className="h-3.5 w-3.5" /> Run now
           </Button>
-          <Button variant="outline" onClick={() => toast("Agent paused")} className="gap-1.5">
+          <Button
+            variant="outline"
+            onClick={() => {
+              agentsStore.updateAgent(agent.id, { status: agent.status === "paused" ? "active" : "paused" });
+              toast(agent.status === "paused" ? "Agent resumed" : "Agent paused");
+            }}
+            className="gap-1.5"
+          >
             <Pause className="h-3.5 w-3.5" /> Pause
           </Button>
-          <Button variant="ghost" size="icon" onClick={() => toast.error("Delete confirmation required")}>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              agentsStore.removeAgent(agent.id);
+              toast.success("Agent deleted");
+              navigate("/agents");
+            }}
+          >
             <Trash2 className="h-4 w-4 text-destructive" />
           </Button>
         </div>
@@ -112,9 +139,11 @@ export default function AgentDetails() {
           <div className="rounded-xl border border-border/50 bg-card/40 backdrop-blur-md p-4">
             <h3 className="text-sm font-semibold mb-3">Recent Executions</h3>
             <div className="divide-y divide-border/40">
-              {recentLogs.map((log) => (
+              {recentLogs.length === 0 ? (
+                <p className="py-3 text-xs text-muted-foreground">No executions yet. Run this agent to create the first trace.</p>
+              ) : recentLogs.map((log) => (
                 <div key={log.id} className="flex items-center gap-3 py-2.5 text-xs">
-                  <StatusBadge status={log.status} />
+                  <StatusBadge status="success" />
                   <span className="font-mono text-muted-foreground">{log.id}</span>
                   <span className="flex-1 text-muted-foreground">{log.startedAt}</span>
                   <span className="font-mono text-muted-foreground">{log.duration}</span>
@@ -131,9 +160,9 @@ export default function AgentDetails() {
               <h3 className="text-sm font-semibold">AI Summary</h3>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Over the last 24 hours, this agent processed <span className="text-foreground font-medium">142 events</span> across 8
-              monitored wallets. Notable activity: 3 transfers exceeding <span className="text-foreground font-medium">$1.2M</span> on
-              Injective. No anomalies detected. Suggested action: increase polling frequency to every 4h during high volatility.
+              This agent was generated from your prompt and contains <span className="text-foreground font-medium">{agent.workflow.actions.length} actions</span>.
+              Trigger mode is <span className="text-foreground font-medium">{agent.workflow.trigger || "manual"}</span>, with notifications routed to{" "}
+              <span className="text-foreground font-medium">{agent.workflow.notifications.join(", ") || "dashboard"}</span>.
             </p>
           </div>
 
